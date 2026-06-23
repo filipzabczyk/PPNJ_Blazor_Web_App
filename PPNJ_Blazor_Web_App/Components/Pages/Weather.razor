@@ -1,0 +1,146 @@
+﻿@page "/weather"
+@rendermode InteractiveServer
+
+<PageTitle>Weather</PageTitle>
+
+<h1>Weather</h1>
+
+<p>This component demonstrates showing data.</p>
+
+@if (forecasts == null)
+{
+    <p><em>Loading...</em></p>
+}
+else
+{
+    <div class="mb-3">
+        <button class="btn btn-primary me-2" @onclick="WarmDaysFilter">
+            Pokaż ciepłe dni
+        </button>
+
+        <button class="btn btn-secondary" @onclick="RestoreForecasts">
+            Restore
+        </button>
+    </div>
+
+    <div class="mb-3">
+        <input class="form-control"
+               placeholder="Filtruj po nazwie pogody..."
+               @oninput="Input" />
+    </div>
+
+    <table class="table">
+        <thead>
+            <tr>
+                <th>Date</th>
+                <th>Temp. (C)</th>
+                <th>Temp. (F)</th>
+                <th>Summary</th>
+            </tr>
+        </thead>
+        <tbody>
+            @foreach (var forecast in visibleForecasts)
+            {
+                <tr>
+                    <td>@forecast.Date.ToShortDateString()</td>
+                    <td>@forecast.TemperatureC</td>
+                    <td>@forecast.TemperatureF</td>
+                    <td>@forecast.Summary</td>
+                </tr>
+            }
+        </tbody>
+    </table>
+
+    <p>Number of warm days: @warmDaysCount</p>
+}
+
+@code {
+    private WeatherForecast[]? forecasts;
+    private WeatherForecast[] visibleForecasts = Array.Empty<WeatherForecast>();
+    private int warmDaysCount;
+
+    protected override async Task OnInitializedAsync()
+    {
+        await Task.Delay(500);
+
+        var startDate = DateOnly.FromDateTime(DateTime.Now);
+
+        forecasts = Enumerable.Range(1, 10).Select(index =>
+    {
+    int temperature = Random.Shared.Next(-20, 55);
+
+    return new WeatherForecast
+        {
+            Date = startDate.AddDays(index),
+            TemperatureC = temperature,
+            Summary = GetSummary(temperature)
+        };
+    }).ToArray();
+
+        visibleForecasts = forecasts;
+
+        warmDaysCount = forecasts.Count(f => f.TemperatureC > 15);
+    }
+
+    private void WarmDaysFilter()
+    {
+        if (forecasts == null)
+            return;
+
+        visibleForecasts = forecasts
+            .Where(f => f.TemperatureC > 15)
+            .ToArray();
+    }
+
+    private void RestoreForecasts()
+    {
+        if (forecasts == null)
+            return;
+
+        visibleForecasts = forecasts;
+    }
+
+    private void Input(ChangeEventArgs arg)
+    {
+        if (forecasts == null)
+            return;
+
+        string text = arg.Value?.ToString() ?? "";
+
+        visibleForecasts = forecasts
+            .Where(f => f.Summary != null &&
+                        f.Summary.Contains(text, StringComparison.OrdinalIgnoreCase))
+            .ToArray();
+    }
+
+    private string GetSummary(int temperature)
+    {
+        if (temperature <= 0)
+            return "Freezing";
+
+        if (temperature <= 10)
+            return "Chilly";
+
+        if (temperature <= 15)
+            return "Cool";
+
+        if (temperature <= 25)
+            return "Warm";
+
+        if (temperature <= 35)
+            return "Hot";
+
+        return "Scorching";
+    }
+
+    private class WeatherForecast
+    {
+        public DateOnly Date { get; set; }
+
+        public int TemperatureC { get; set; }
+
+        public string? Summary { get; set; }
+
+        public int TemperatureF => 32 + (int)(TemperatureC / 0.5556);
+    }
+}

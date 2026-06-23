@@ -1,0 +1,50 @@
+﻿@page "/sentiment"
+@rendermode InteractiveServer
+
+<PageTitle>Analiza nastroju</PageTitle>
+
+<h1>Analiza nastroju</h1>
+
+<p>Wpisz tekst po angielsku, a model ML.NET spróbuje określić jego nastrój.</p>
+
+<div class="mb-3">
+    <textarea class="form-control"
+              rows="4"
+              placeholder="Np. I am very happy today"
+              @bind="userInput">
+    </textarea>
+</div>
+
+<button class="btn btn-primary mb-3" @onclick="AnalyzeSentiment">
+    Analizuj nastrój
+</button>
+
+@if (!string.IsNullOrWhiteSpace(result))
+{
+    <div class="alert alert-info">
+        Twój nastrój to: <strong>@result</strong>
+    </div>
+}
+
+@code {
+    private string userInput = "";
+    private string result = "";
+
+    private void AnalyzeSentiment()
+    {
+        if (string.IsNullOrWhiteSpace(userInput))
+        {
+            result = "Najpierw wpisz tekst.";
+            return;
+        }
+
+        var sampleData = new MLModel.ModelInput()
+            {
+                Text = userInput
+            };
+
+        var prediction = MLModel.Predict(sampleData);
+
+        result = prediction.PredictedLabel;
+    }
+}
